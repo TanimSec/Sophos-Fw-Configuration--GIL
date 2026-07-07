@@ -38,10 +38,10 @@ The repository serves as:
 |---------|---------|
 | Interface | Port2 |
 | Type | Static |
-| Public IP | ISP address |
+| Public IP |  |
 | Gateway | ISP Gateway |
 | DNS 1 | 8.8.8.8 |
-| DNS 2 | ISP address |
+| DNS 2 |  |
 
 ---
 
