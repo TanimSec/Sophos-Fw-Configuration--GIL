@@ -1,313 +1,55 @@
-# Sophos XGS45 Firewall Configuration
-## Goinnovior Internal Infrastructure
+# Sophos XGS Firewall Guide
 
----
+**How to set up and run a Sophos XGS firewall for an office network**, from the first login to VPN, high availability and troubleshooting.
 
-# Overview
+### [Open the full guide](sophos-xgs-sfos-documentation.md)
 
-This repository contains the complete documentation, deployment notes, configuration references, and operational procedures for the Sophos XGS45 Firewall deployed within the Goinnovior office environment.
+## The design
 
-The repository serves as:
-
-- Infrastructure documentation
-- Disaster Recovery reference
-- Firewall deployment guide
-- Network inventory
-- Operational handbook
-
----
-
-# Environment Information
-
-| Item | Value |
-|------|------|
-| Organization | Goinnovior Ltd |
-| Firewall | Sophos XGS45 |
-| Deployment | Production |
-| Firewall OS | SFOS |
-| Management | Web Console |
-| Wireless Controller | Grandstream GDMS |
-
----
-
-# Network Overview
-
-## WAN
-
-| Setting | Value |
-|---------|---------|
-| Interface | Port2 |
-| Type | Static |
-| Public IP |  |
-| Gateway | ISP Gateway |
-| DNS 1 | 8.8.8.8 |
-| DNS 2 |  |
-
----
-
-## LAN (Primary)
-
-| Setting | Value |
-|---------|---------|
-| Interface | Port1 |
-| IP Address | 172.16.16.16 |
-| Subnet | 255.255.255.0 (/24) |
-| DHCP Range | 172.16.16.17 - 172.16.16.254 |
-
----
-
-## LAN (Secondary)
-
-| Setting | Value |
-|---------|---------|
-| Interface | Port4 |
-| IP Address | 192.168.1.1 |
-| Subnet | 255.255.255.0 (/24) |
-| DHCP Range | 192.168.1.100 - 192.168.1.250 |
-
----
-
-# Interface Layout
-
-| Port | Purpose |
-|------|----------|
-| Port1 | Internal LAN |
-| Port2 | Internet WAN |
-| Port3 | Unused |
-| Port4 | Secondary LAN |
-
----
-
-# DHCP Configuration
-
-## Port1
-
-```
-Start IP : 172.16.16.17
-End IP   : 172.16.16.254
-Subnet   : 255.255.255.0
-Gateway  : 172.16.16.16
+```mermaid
+flowchart TD
+  I[Internet] --> W[WAN zone]
+  W --> F{{Sophos XGS firewall}}
+  F --> L[LAN<br/>staff devices]
+  F --> S[Servers]
+  F --> G[Guest Wi-Fi]
+  F <-- encrypted --> V[Remote users and branch offices]
+  F --> C[Logs and Sophos Central]
 ```
 
-## Port4
+Every path between zones passes through the firewall, so each one needs a rule that allows it.
 
-```
-Start IP : 192.168.1.100
-End IP   : 192.168.1.250
-Gateway  : 192.168.1.1
-```
+## How traffic is checked
 
----
-
-# DNS
-
-Primary
-
-```
-8.8.8.8
+```mermaid
+flowchart TD
+  P[Packet] --> R{Firewall rule} --> N[NAT] --> T[TLS inspection] --> X[IPS and threat protection] --> A[Web and app control] --> Q[Traffic shaping] --> O[Allowed]
+  R -- no match --> D[Dropped and logged]
 ```
 
-Secondary
+This is a simplified view for reading the chapters, not the exact internal order of every module.
 
-```
-ISP address
-```
+## What the guide covers
 
----
+| Stage | Chapters |
+|---|---|
+| **Set up** | Licensing, interfaces and zones, DHCP and DNS |
+| **Control** | Firewall rules, NAT, web and application control |
+| **Protect** | IPS, advanced threat protection, TLS inspection |
+| **Connect** | Site-to-site VPN, remote access, AD, RADIUS and STAS sign-in |
+| **Keep it running** | High availability, traffic shaping, logs and SIEM, backups and firmware, Sophos Central, CLI diagnostics |
 
-# Wireless Infrastructure
+Most chapters follow the same shape: overview, prerequisites, steps, verification and best practices.
 
-## Managed AP
+## Before you change a live firewall
 
-Grandstream Access Point
+1. Export a backup.
+2. Change one thing at a time.
+3. Keep a second way in, such as a console cable.
+4. Test, then write down what changed.
 
-Controller
+Replace every example address, name and password with your own. This is independent documentation, not an official Sophos publication.
 
-GDMS Networking
+## Contact
 
-Configured SSIDs
-
-| SSID | Purpose |
-|------|----------|
-| Company SSID | Internal |
-| Company SSID | Employee |
-| Company SSID | Guest |
-| Company SSID | Employee |
-
----
-
-# Legacy Equipment
-
-## Netis Router
-
-Purpose
-
-Layer-2 Switch
-
-Issue Found
-
-The device was unintentionally broadcasting:
-
-```
-Codeinnovior
-Codeinnovior_2.4G
-360DSoul_5G
-```
-
-Investigation confirmed that:
-
-- WiFi remained enabled
-- DHCP disabled
-- Connected as switch
-- Broadcast disappeared after powering off Netis
-
-Recommendation
-
-- Disable both WiFi radios
-- Disable WPS
-- Replace with unmanaged switch
-
----
-
-# Initial Firewall Deployment
-
-## Step 1
-
-Connect laptop to Port1
-
-Browse
-
-```
-https://172.16.16.16:4444
-```
-
-Complete
-
-- Accept EULA
-- Set Administrator Password
-- Set Master Key
-- Reboot
-
----
-
-## Step 2
-
-Configure Interfaces
-
-Network
-
-```
-Network
-→ Interfaces
-```
-
-Configure
-
-Port1
-
-```
-172.16.16.16/24
-```
-
-Port2
-
-```
-WAN
-Static IP
-```
-
-Port4
-
-```
-192.168.1.1/24
-```
-
----
-
-## Step 3
-
-Configure DHCP
-
-```
-Network
-→ DHCP
-```
-
-Configure
-
-Port1
-
-```
-172.16.16.17-254
-```
-
-Port4
-
-```
-192.168.1.100-250
-```
-
----
-
-## Step 4
-
-Configure Firewall Rule
-
-```
-LAN → WAN
-```
-
-Allow
-
-Initially
-
-```
-Application Control
-Allow
-
-Web Filter
-Allow
-```
-
----
-
-# Sophos Registration
-
-Administration
-
-```
-Licensing
-```
-
-Register
-
-Activate
-
-Synchronize with Sophos Central
-
----
-
-# Security Recommendations
-
-✔ Strong administrator password
-
-✔ Store Master Key securely
-
-✔ Enable automatic backup
-
-✔ Configure email alerts
-
-✔ Enable IPS
-
-✔ Enable ATP
-
-✔ Enable Application Control
-
-✔ Enable Web Protection
-
-✔ Configure SSL Inspection
-
-✔ Configure MFA
-
----
-
+Made by **Tasnim Rahman Tanim** · [GitHub](https://github.com/TanimSec) · [LinkedIn](https://www.linkedin.com/in/contacttasnimrahmantanim)
